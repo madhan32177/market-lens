@@ -30,7 +30,8 @@ from lab.strategies import STRATEGIES
 from lab import prices as AN
 
 ROOT = Path(__file__).resolve().parent
-PORT = int(os.environ.get("MARKETLAB_PORT", "8810"))
+PORT = int(os.environ.get("PORT",os.environ.get("MARKETLAB_PORT", "8810")))
+
 _C = {}
 
 
@@ -592,15 +593,21 @@ def boot():
     threading.Thread(target=warm, daemon=True).start()
 
 
-if __name__ == "__main__":
-    boot()
-    print(f"Market LAB: http://localhost:{PORT}", flush=True)
-    class Server(ThreadingHTTPServer):
-        daemon_threads = True
+if _name_ == "_main_":
+    threading.Thread(target=boot, daemon=True).start()
+    print(f"Market LAB starting on port {PORT}", flush=True)
 
-        def handle_error(self, request, client_address):
-            import sys
-            if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
-                return                      # a browser tab closed or reloaded: nothing to report
-            super().handle_error(request, client_address)
-    Server(("127.0.0.1", PORT), Handler).serve_forever()
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        import sys
+
+        if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
+            return
+
+        super().handle_error(request, client_address)
+
+
+Server(("0.0.0.0", PORT), Handler).serve_forever()
