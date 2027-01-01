@@ -593,7 +593,7 @@ def boot():
     threading.Thread(target=warm, daemon=True).start()
 
 
-if _name_ == "_main_":
+if __name__ == "__main__":
     threading.Thread(target=boot, daemon=True).start()
     print(f"Market LAB starting on port {PORT}", flush=True)
 
