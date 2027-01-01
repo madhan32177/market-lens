@@ -447,13 +447,32 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _local(self):
-        """Settings may be changed only by a page served from this computer (stops other websites from
-        posting to it through your browser)."""
-        host = (self.headers.get("Host") or "").split(":")[0]
+        """Allow trusted same-origin requests from local or configured deployment."""
+
+        host = (self.headers.get("Host") or "").split(":")[0].lower()
         origin = self.headers.get("Origin")
-        ok_host = host in ("localhost", "127.0.0.1")
-        ok_origin = origin is None or urlparse(origin).hostname in ("localhost", "127.0.0.1")
-        return ok_host and ok_origin and self.headers.get("X-Requested-With") == "marketlab"
+        public_host = os.environ.get("PUBLIC_HOST", "").lower()
+
+        if host in ("localhost", "127.0.0.1"):
+            allowed = ("localhost", "127.0.0.1")
+
+            ok_host = True
+            ok_origin = (
+                origin is None
+                or urlparse(origin).hostname in allowed
+            )
+        else:
+            ok_host = bool(public_host and host == public_host)
+            ok_origin = (
+                bool(origin)
+                and urlparse(origin).hostname == public_host
+            )
+
+        return (
+            ok_host
+            and ok_origin
+            and self.headers.get("X-Requested-With") == "marketlab"
+        )
 
     def do_POST(self):
         u = urlparse(self.path)
